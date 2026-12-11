@@ -63,6 +63,7 @@ export async function runGapSimulatorStage(items: Item[]): Promise<Reading[]> {
     userPrompt: `Ambiguous terms:\n${JSON.stringify(termsPayload)}`,
     schema: LlmReadingSchema,
     cacheKeyPrefix: "gap-sim",
+    preferFastModel: true,
   });
 
   if (!res.ok || !res.data) {

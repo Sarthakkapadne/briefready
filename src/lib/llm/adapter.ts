@@ -7,6 +7,7 @@ export interface LlmCallOptions<T> {
   schema: z.ZodType<T>;
   cacheKeyPrefix?: string;
   timeoutMs?: number;
+  preferFastModel?: boolean;
 }
 
 export interface LlmCallResult<T> {
@@ -77,7 +78,8 @@ async function fetchWithTimeout(
 async function callProvider(
   systemPrompt: string,
   userPrompt: string,
-  timeoutMs: number
+  timeoutMs: number,
+  preferFastModel = false
 ): Promise<string> {
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
   const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim();
@@ -144,28 +146,47 @@ async function callProvider(
   }
 
   if (geminiKey) {
-    const model = process.env.LLM_MODEL?.trim() || "gemini-2.0-flash";
-    const res = await fetchWithTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: "application/json",
+    const configured = process.env.LLM_MODEL?.trim();
+    const primary =
+      configured || "gemini-3.5-flash-lite";
+    const candidates =
+      primary === "gemini-3.5-flash"
+        ? ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
+        : [primary];
+
+    let lastStatus = 0;
+    for (const model of candidates) {
+      const res = await fetchWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": geminiKey,
           },
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        }),
-      },
-      timeoutMs
-    );
-    if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
-    const json = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-    };
-    return json.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          body: JSON.stringify({
+            generationConfig: {
+              temperature: 0,
+              responseMimeType: "application/json",
+            },
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          }),
+        },
+        timeoutMs
+      );
+      if (res.ok) {
+        const json = (await res.json()) as {
+          candidates?: { content?: { parts?: { text?: string }[] } }[];
+        };
+        return json.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      }
+      lastStatus = res.status;
+      if (res.status !== 429 && res.status !== 503) {
+        throw new Error(`Gemini API HTTP ${res.status}`);
+      }
+    }
+    throw new Error(`Gemini API HTTP ${lastStatus}`);
   }
 
   throw new Error("No LLM provider configured");
@@ -189,7 +210,7 @@ export async function callStructuredLlm<T>(
     }
   }
 
-  const timeoutMs = opts.timeoutMs ?? 8000;
+  const timeoutMs = opts.timeoutMs ?? 20_000;
   const attempts = [
     opts.userPrompt,
     `${opts.userPrompt}\n\nIMPORTANT: Output ONLY valid JSON matching the requested schema. No commentary.`,
@@ -197,7 +218,12 @@ export async function callStructuredLlm<T>(
 
   for (const prompt of attempts) {
     try {
-      const raw = await callProvider(opts.systemPrompt, prompt, timeoutMs);
+      const raw = await callProvider(
+        opts.systemPrompt,
+        prompt,
+        timeoutMs,
+        Boolean(opts.preferFastModel)
+      );
       const repaired = repairJsonText(raw);
       const parsedJson = JSON.parse(repaired);
       const validated = opts.schema.safeParse(parsedJson);
