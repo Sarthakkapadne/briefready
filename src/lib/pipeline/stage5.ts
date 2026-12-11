@@ -10,7 +10,11 @@ export function buildDecisionMapAndGaps(
 } {
   const nextItems = [...items];
   const dimensions: DecisionDimension[] = [];
-  let nextIdNum = nextItems.length + 1;
+  let nextIdNum =
+    nextItems.reduce((max, item) => {
+      const n = Number(item.id.replace(/\D/g, ""));
+      return !Number.isNaN(n) && n > max ? n : max;
+    }, 0) + 1;
 
   for (const dim of DECISION_DIMENSIONS) {
     const matching = nextItems.filter((i) => i.category === dim.category);

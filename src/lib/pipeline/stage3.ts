@@ -209,9 +209,6 @@ export function verifyItems(
       const sp = prep.spans.find((s) => s.id === sid);
       return sp ? isSpanTainted(sp.text) : false;
     });
-    if (sigTainted) {
-      continue;
-    }
 
     const alreadyCovered = verifiedItems.some((item) => {
       if (!item.offsets) return false;
@@ -230,9 +227,9 @@ export function verifyItems(
 
     if (alreadyCovered) continue;
 
-    // Check if an existing confirmed item covers the exact budget/date phrase under a vague qualifier
+    // Check if an existing item covers a date/budget phrase under a vague qualifier
     const vagueQualifierNear =
-      sig.kind === "number_money" &&
+      (sig.kind === "number_money" || sig.kind === "date_duration") &&
       /\b(around|roughly|maybe|flexible)\b/i.test(
         prep.originalText.slice(
           Math.max(0, sig.offsets[0] - 18),
@@ -241,7 +238,9 @@ export function verifyItems(
       );
 
     const status =
-      sig.kind === "vague_term" || vagueQualifierNear ? "unclear" : sig.suggestedStatus;
+      sigTainted || sig.kind === "vague_term" || vagueQualifierNear
+        ? "unclear"
+        : sig.suggestedStatus;
 
     let statement = "";
     if (sig.kind === "vague_term") {
@@ -268,7 +267,9 @@ export function verifyItems(
       spanIds: sig.spanIds,
       offsets: sig.offsets,
       vagueTerms: sig.kind === "vague_term" ? [sig.value] : undefined,
-      reason: sig.reason,
+      reason: sigTainted
+        ? "Quarantined by Injection Guard: phrase appears inside a flagged span and cannot be Confirmed."
+        : sig.reason,
       origin: "code",
       verified: true,
     };

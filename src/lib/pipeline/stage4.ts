@@ -238,8 +238,14 @@ export async function runCriticStage(
   }
 
   return applyCritic(items, prep, {
-    downgrades: res.data.downgrades,
-    tensions: res.data.tensions,
-    gapCategories: res.data.gapCategories,
+    downgrades: res.data.downgrades ?? [],
+    tensions: (res.data.tensions ?? []).map((t) => ({
+      title: t.title,
+      explanation: t.explanation,
+      severity: t.severity,
+      itemIds: t.itemIds ?? [],
+      quotes: t.quotes ?? [],
+    })),
+    gapCategories: res.data.gapCategories ?? [],
   });
 }

@@ -165,9 +165,9 @@ export async function runExtraction(
     statement: item.statement,
     status: item.status,
     quote: item.quote,
-    spanIds: item.span_ids,
-    vagueTerms: item.vague_terms,
-    reason: item.reason,
+    spanIds: item.span_ids ?? [],
+    vagueTerms: item.vague_terms ?? [],
+    reason: item.reason ?? "Explicitly stated in request",
     origin: "llm",
     source,
   }));

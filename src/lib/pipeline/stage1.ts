@@ -93,7 +93,7 @@ export function runSignalScan(prep: PreprocessedInput): ScanSignal[] {
   const datePatterns = [
     /\b(?:by|before|until|within|in)\s+(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)(?:\s+\d{1,2}(?:st|nd|rd|th)?)?(?:,?\s+\d{4})?\b/gi,
     /\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?\b/gi,
-    /\b(?:in|within)\s+\d+\s+(?:days?|weeks?|months?|hours?)\b/gi,
+    /\b(?:in|within)?\s*\d+\s+(?:days?|weeks?|months?|hours?)\b/gi,
     /\b\d+\s+(?:days?|weeks?|months?)\s+(?:from\s+now)\b/gi,
     /\bnext\s+(?:friday|monday|tuesday|wednesday|thursday|week|month|quarter)\b/gi,
     /\bQ[1-4](?:\s+\d{4})?\b/g,

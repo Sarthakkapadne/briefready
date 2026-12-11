@@ -7,6 +7,7 @@ describe("Golden Set & Proof Mode Reliability Gate", () => {
     const summary = await runGoldenEvaluation(GOLDEN_SET);
 
     expect(summary.totalCases).toBe(28);
+    expect(summary.passedCases).toBe(28);
     expect(summary.quoteValidityRate).toBe(1);
     expect(summary.unsupportedConfirmedCount).toBe(0);
     expect(summary.factRecall).toBeGreaterThanOrEqual(0.9);

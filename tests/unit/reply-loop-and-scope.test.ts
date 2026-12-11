@@ -33,6 +33,9 @@ describe("Stage R: Reply Loop, Versioning & Scope-Creep Tripwire", () => {
     expect(v2.items.some((i) => i.source === "reply" && i.status === "confirmed")).toBe(true);
     expect(v2.verifyReport.quoteValidityRate).toBe(1);
     expect(v2.questions.some((q) => q.resolved === true)).toBe(true);
+    // Ensure zero duplicate item IDs across v1 retained + reply + new missing items
+    const itemIds = v2.items.map((i) => i.id);
+    expect(new Set(itemIds).size).toBe(itemIds.length);
   });
 
   test("Scope-Creep Tripwire flags new out-of-scope requests against confirmed brief", async () => {
